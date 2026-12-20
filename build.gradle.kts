@@ -3,6 +3,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 plugins {
     alias(libs.plugins.hivemq.extension)
+    alias(libs.plugins.hivemq.license)
     alias(libs.plugins.defaults)
     alias(libs.plugins.oci)
     alias(libs.plugins.spotless)
@@ -20,7 +21,21 @@ hivemqExtension {
 
     resources {
         from("LICENSE")
+        // the jar's SBOM and the license report, in the zip and so in the platform's dns image that unpacks it
+        from(tasks.generateSbom) { into("sbom") }
+        from(tasks.updateThirdPartyLicenses) { into("third-party-licenses") }
     }
+}
+
+hivemqLicense {
+    projectName.set("HiveMQ DNS Cluster Discovery Extension")
+    // generated at build time and packed into the zip, so the report cannot fall behind the dependencies
+    thirdPartyLicenseDirectory.set(layout.buildDirectory.dir("third-party-licenses"))
+    // OWNER's parent POM says "The BSD License", read as BSD-4-Clause; its LICENSE file is BSD-3-Clause
+    overriddenLicenses.put("org.aeonbits.owner:owner", "BSD-3-Clause")
+    // the extension's own license, written on the SBOM's top-level component
+    sbomLicenseName.set("Apache-2.0")
+    sbomLicenseUrl.set("https://www.apache.org/licenses/LICENSE-2.0")
 }
 
 java {
